@@ -1,4 +1,4 @@
-Respondent,Age (years),Study Hours per Day,Number of Siblings,Gender,Year Level
+Respondent,Age,Study Hours per Day,Number of Siblings,Gender,Year_Level
 1,18,2.5,2,Female,1st Year
 2,19,3,3,Male,2nd Year
 3,20,1.5,1,Female,1st Year

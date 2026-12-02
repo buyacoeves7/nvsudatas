@@ -1,0 +1,152 @@
+---
+title: "Two Variables: Qualitative"
+author: "Eves Kiel G. Buyaco"
+date: today
+format:
+  html:
+    embed-resources: true
+editor: visual
+toc: true
+code-link: true
+code-fold: true
+cache: true
+---
+
+# The Data
+
+```{r}
+#| label: preliminaries
+#| warning: false
+#| message: false
+
+# load packages
+library(tidyverse)
+library(knitr)
+library(gtsummary)
+library(ggstatsplot)
+library(downlit)
+library(broom)
+library(here)
+
+# load the data
+df<- read_csv(here("datako", "nvsu10data.csv"))
+
+df<- df|> mutate(
+  Gender = factor( Gender, levels = c("Male","Female"),ordered = TRUE)) |> select(Year_Level, Gender)
+```
+
+## The NVSU Data Set
+
+The `nvsu10data` data set contains 10 respondents and 6 variables. The variables are:
+
+- `Respondent` Respondent identification number.
+- `Age` Age of the respondent.
+- `Study Hours per Day` Number of hours the respondent studies per day.
+- `Number of Siblings` Number of siblings of the respondent.
+- `Gender` Gender of the respondent.
+- `Year_Level` Academic year level of the respondent.
+
+For this analysis, the two qualitative variables selected are `Gender` and `Year_Level`. The first 6 rows of the NVSU data set are shown in @tbl-nvsu.
+
+```{r}
+#| label: tbl-nvsu
+#| warning: false
+#| message: false
+#| tbl-cap: "The first 6 observations of the data set."
+
+df |>
+  head() |> # getting the first six rows of the data
+  kable() # creating a table
+```
+
+## Descriptive Statistics
+
+The frequency distribution of `Gender` when grouped according to `Year_Level` is shown in @tbl-summary. The data set contains both male and female respondents across the different year levels. The number of respondents in each year level varies, while the distribution of gender is relatively balanced within the sample.
+
+```{r}
+#| label: tbl-summary
+#| tbl-cap: "Summary statistics of `Gender` when grouped according to `Year_Level`."
+#| message: false
+
+df |>
+  tbl_summary(
+    by = Year_Level,
+    include = Gender
+  )
+```
+
+# Hypothesis Testing
+
+## Research Question
+
+Is there an association between a student's gender and their year level?
+
+## Hypothesis and Test Statistics
+
+- $H_0$: Gender and year level are independent; there is no association between a student's gender and their year level.
+
+- $H_a$: Gender and year level are not independent; there is an association between a student's gender and their year level.
+
+- Significance level, $\alpha=5\%$.
+
+- **Pearson's** $\chi^2$-test of independence.
+
+- Independence.
+
+- Expected counts: some expected counts are less than $5$ (see @tbl-expected). Because the sample size is small, the chi-square approximation should be interpreted with caution. A Fisher's exact test is also provided below as a more appropriate exact test for the small sample.
+
+```{r}
+#| label: tbl-expected
+#| tbl-cap: "Expected counts."
+
+# Create contingency table
+observed <- table(df$Gender, df$Year_Level)
+
+# Perform chi-squared test
+chi_test <- chisq.test(observed)
+
+# Extract the expected counts
+expected <- chi_test$expected
+
+# View expected counts
+expected |>
+  as.data.frame.matrix() |>
+  tibble::rownames_to_column(var = "Gender") |>
+  mutate(across(where(is.numeric), ~ round(.x, 2))) |>
+  kable()
+```
+
+```{r}
+#| label: tbl-fisher
+#| tbl-cap: "Fisher's exact test."
+
+# Fisher's exact test for the small sample
+fisher_test <- fisher.test(observed)
+
+tidy(fisher_test) |>
+  select(method, p.value, alternative) |>
+  mutate(p.value = round(p.value, 4)) |>
+  kable()
+```
+
+## Results and Interpretation
+
+The bar chart and test statistics are shown in @fig-test.
+
+```{r}
+#| label: fig-test
+#| fig-cap: "Bar chart and test statistics."
+#| fig-height: 4
+
+ggbarstats(
+  data = df,
+  x = Gender,
+  y = Year_Level,
+  bf.message = FALSE,
+  legend.title = "Gender"
+)
+```
+
+Based on the Pearson's chi-square test, the *p*-value is greater than 5% ($p \approx 0.881$). Therefore, we fail to reject the null hypothesis. There is insufficient evidence to conclude that gender is associated with year level in this sample.
+
+However, some expected cell counts are less than 5 because the sample contains only 10 respondents. Therefore, the chi-square approximation does not meet the usual expected-count guideline. The Fisher's exact test should be considered for the small sample when making the final statistical conclusion.
